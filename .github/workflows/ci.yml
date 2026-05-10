@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    if: ${{ !contains(github.event.head_commit.message, '[ci skip]') }}
+    runs-on: windows-2022
+    strategy:
+      matrix:
+        platform:
+          - x64
+        configuration:
+          - Release
+          - Debug
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      CONFIGURATION: ${{ matrix.configuration }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+
+      - run: git config --global core.autocrlf input
+        shell: cmd
+
+      - run: set PATH=%PATH%;%PYTHON%/Scripts/
+        shell: cmd
+
+      - run: pip.exe install conan
+        shell: cmd
+
+      - run: conan profile new default --detect
+        shell: cmd
+
+      - run: conan create . mpusz/testing -s build_type=%CONFIGURATION% --build=missing
+        shell: cmd
